@@ -1,20 +1,33 @@
 
 services:
   frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
     image: ghcr.io/csanchez-12/addicompleto-frontend:latest
     ports:
       - "80:80"
+      - "443:443"
+    volumes:
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+      - ./certbot/www:/var/www/certbot:ro
+      - ./nginx/domains.conf:/etc/nginx/conf.d/domains.conf:ro
+      - ./frontend/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./frontend/public/og-image.jpg:/usr/share/nginx/html/og-image.jpg:ro
     restart: unless-stopped
     networks:
       - app-network
     healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost/"]
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1/health"]
       interval: 30s
       timeout: 10s
       retries: 3
       start_period: 10s
 
   backend:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
     image: ghcr.io/csanchez-12/addicompleto-backend:latest
     env_file:
       - .env
